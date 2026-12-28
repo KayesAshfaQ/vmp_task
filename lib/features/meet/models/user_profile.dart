@@ -12,6 +12,8 @@ class UserProfile {
     required this.lastActiveLabel,
     required this.isFaceVerified,
     required this.bio,
+    required this.promptQuestion,
+    required this.promptAnswer,
     required this.interests,
     required this.simulatedReplies,
     required this.fallbackReply,
@@ -30,6 +32,8 @@ class UserProfile {
   final String lastActiveLabel;
   final bool isFaceVerified;
   final String bio;
+  final String promptQuestion;
+  final String promptAnswer;
   final List<String> interests;
 
   /// Contextual simulated reply keyed by interest ID.

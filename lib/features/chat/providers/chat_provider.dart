@@ -77,6 +77,35 @@ class ChatProvider extends ChangeNotifier {
     return sorted;
   }
 
+  /// Unmessaged match threads displayed in the horizontal "New Matches" rail.
+  List<ChatThread> get newMatchThreads {
+    return _threads.values
+        .where((t) => t.type == ThreadType.match && t.messages.isEmpty)
+        .toList(growable: false);
+  }
+
+  /// Active conversation rows (Support + messaged match threads).
+  List<ChatThread> conversationThreads(int filterIndex) {
+    return filteredThreads(filterIndex)
+        .where((t) => t.isSupport || t.messages.isNotEmpty)
+        .toList(growable: false);
+  }
+
+  /// Removes a match thread only when it has no messages (used on Rewind).
+  void removeUnmessagedMatchThread(String threadId) {
+    final thread = _threads[threadId];
+    if (thread == null ||
+        thread.type != ThreadType.match ||
+        thread.messages.isNotEmpty) {
+      return;
+    }
+    _threads.remove(threadId);
+    if (_lastActiveMatchThreadId == threadId) {
+      _lastActiveMatchThreadId = null;
+    }
+    notifyListeners();
+  }
+
   ChatThread? threadById(String threadId) => _threads[threadId];
   bool isTyping(String threadId) => _typingByThread[threadId] ?? false;
 

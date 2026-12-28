@@ -36,4 +36,7 @@ abstract final class AppSizes {
   static const double borderThin = 1.0;
   static const double borderSelected = 1.5;
   static const double badgeMin = 18.0;
+  static const double actionButtonS = 46.0;
+  static const double actionButtonM = 52.0;
+  static const double actionButtonL = 62.0;
 }

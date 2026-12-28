@@ -33,6 +33,25 @@ abstract final class AppColors {
     end: Alignment.bottomCenter,
   );
 
+  static const LinearGradient cardTopScrim = LinearGradient(
+    colors: [
+      Color(0x990E0C10),
+      Color(0x00000000),
+    ],
+    stops: [0.0, 0.28],
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+  );
+
+  static const Color swipePass = Color(0xFFFF4D6D);
+  static const Color swipePassSoft = Color(0x24FF4D6D);
+  static const Color swipeLike = Color(0xFF22C55E);
+  static const Color swipeLikeSoft = Color(0x2422C55E);
+  static const Color swipeRewind = Color(0xFFF59E0B);
+  static const Color swipeRewindSoft = Color(0x24F59E0B);
+  static const Color swipeVibe = Color(0xFF38BDF8);
+  static const Color swipeVibeSoft = Color(0x2438BDF8);
+
   static const Color textPrimary = Color(0xFFFFFFFF);
   static const Color textSecondary = Color(0xFFB8B3C0);
   static const Color textMuted = Color(0xFF7B7585);

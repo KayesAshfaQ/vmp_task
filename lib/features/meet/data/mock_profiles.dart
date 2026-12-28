@@ -20,6 +20,8 @@ abstract final class MockProfiles {
       lastActiveLabel: 'Active now',
       isFaceVerified: true,
       bio: 'Specialty coffee addict, weekend road trips, and shutterbug around North Dhaka.',
+      promptQuestion: 'My ideal weekend in Dhaka',
+      promptAnswer: 'Iced latte at North End Uttara, then golden-hour photos around Diabari.',
       interests: ['coffee', 'travel', 'photography', 'music'],
       simulatedReplies: {
         'coffee': 'Honestly, North End in Uttara never misses! Are you an iced latte or pour-over person?',
@@ -41,6 +43,8 @@ abstract final class MockProfiles {
       lastActiveLabel: 'Active now',
       isFaceVerified: true,
       bio: 'Product designer who runs on iced americanos, indie films, and tech meetups.',
+      promptQuestion: 'A green flag in a chat',
+      promptAnswer: 'Sending an actual movie or cafe recommendation instead of just "hey".',
       interests: ['tech', 'coffee', 'movies', 'foodie'],
       simulatedReplies: {
         'tech': 'So glad to find another tech person here! Mostly mobile apps and AI tools lately.',
@@ -61,6 +65,8 @@ abstract final class MockProfiles {
       lastActiveLabel: 'Active now',
       isFaceVerified: true,
       bio: 'Flutter engineer by day, weekend cricketer, and late-night gamer.',
+      promptQuestion: 'Best spontaneous plan',
+      promptAnswer: 'Late-evening Dhanmondi lake walk followed by street tea and cricket debates.',
       interests: ['tech', 'cricket', 'gaming', 'travel'],
       simulatedReplies: {
         'tech': 'Building Flutter & Android stuff mostly! Always excited to swap app ideas.',
@@ -81,6 +87,8 @@ abstract final class MockProfiles {
       lastActiveLabel: 'Active now',
       isFaceVerified: true,
       bio: 'Nature walks, acoustic playlists, and capturing everyday Dhaka moments.',
+      promptQuestion: 'Take me on a first hangout',
+      promptAnswer: 'Rainy-day khichuri, acoustic Bengali playlists, or a quiet Bhawal trail walk.',
       interests: ['travel', 'music', 'photography', 'foodie'],
       simulatedReplies: {
         'travel': 'Gazipur resort trails are underrated for quick day escapes!',
@@ -102,6 +110,8 @@ abstract final class MockProfiles {
       lastActiveLabel: 'Active now',
       isFaceVerified: true,
       bio: 'Early-morning gym rat, die-hard cricket fan, and sci-fi movie nerd.',
+      promptQuestion: 'Two truths and a vibe',
+      promptAnswer: 'Morning Mirpur workouts, Interstellar rewatch #8, and stadium roar energy.',
       interests: ['fitness', 'cricket', 'movies', 'gaming'],
       simulatedReplies: {
         'fitness': 'Definitely a morning session guy — clears my head before Dhaka traffic starts!',
@@ -122,6 +132,8 @@ abstract final class MockProfiles {
       lastActiveLabel: 'Active 2h ago',
       isFaceVerified: true,
       bio: 'Street photographer, Pilates enthusiast, and always chasing the best biryani.',
+      promptQuestion: 'Always down to debate',
+      promptAnswer: 'Sultan\'s Dine vs Kacchi Bhai — and the best sunrise spot around Gulshan.',
       interests: ['photography', 'fitness', 'foodie', 'tech'],
       simulatedReplies: {
         'photography': 'Gulshan Lake Park at sunrise is surprisingly peaceful for portraits!',

@@ -30,8 +30,10 @@ class _UnifiedInboxScreenState extends State<UnifiedInboxScreen> {
   @override
   Widget build(BuildContext context) {
     final chat = context.watch<ChatProvider>();
-    final threads = chat.filteredThreads(_filterIndex);
+    final newMatches = chat.newMatchThreads;
+    final conversations = chat.conversationThreads(_filterIndex);
     final hasMatches = chat.allThreads.any((t) => t.type == ThreadType.match);
+    final showNewMatchesRail = newMatches.isNotEmpty && _filterIndex != 2;
 
     return Scaffold(
       body: VmpBackgroundGlow(
@@ -118,7 +120,24 @@ class _UnifiedInboxScreenState extends State<UnifiedInboxScreen> {
                 child: ListView(
                   padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
                   children: [
-                    if (!hasMatches && _filterIndex != 2) ...[
+                    if (showNewMatchesRail) ...[
+                      _NewMatchesRail(
+                        matches: newMatches,
+                        onOpenMatch: (threadId) =>
+                            context.push('/chat/$threadId'),
+                      ),
+                      const SizedBox(height: AppSpacing.m),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                        child: Text(
+                          'Messages',
+                          style: AppTypography.label.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (!hasMatches && newMatches.isEmpty && _filterIndex != 2) ...[
                       VmpGlassCard(
                         backgroundColor: AppColors.surface,
                         borderRadius: AppRadii.l,
@@ -157,7 +176,7 @@ class _UnifiedInboxScreenState extends State<UnifiedInboxScreen> {
                       ),
                       const SizedBox(height: AppSpacing.m),
                     ],
-                    for (final thread in threads) ...[
+                    for (final thread in conversations) ...[
                       _ThreadRow(
                         key: ValueKey('thread_${thread.id}'),
                         thread: thread,
@@ -181,6 +200,144 @@ class _UnifiedInboxScreenState extends State<UnifiedInboxScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _NewMatchesRail extends StatelessWidget {
+  const _NewMatchesRail({
+    required this.matches,
+    required this.onOpenMatch,
+  });
+
+  final List<ChatThread> matches;
+  final ValueChanged<String> onOpenMatch;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              'New Matches',
+              style: AppTypography.label.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            Container(
+              constraints: const BoxConstraints(
+                minWidth: AppSizes.badgeMin,
+                minHeight: AppSizes.badgeMin,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              decoration: const BoxDecoration(
+                gradient: AppColors.brandGradient,
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                '${matches.length}',
+                style: AppTypography.caption.copyWith(
+                  fontSize: 11,
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        SizedBox(
+          height: 92,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: matches.length,
+            separatorBuilder: (context, index) =>
+                const SizedBox(width: AppSpacing.s),
+            itemBuilder: (context, index) {
+              final thread = matches[index];
+              final firstName = thread.profile?.firstName ?? thread.title;
+              return GestureDetector(
+                key: ValueKey('new_match_${thread.id}'),
+                onTap: () => onOpenMatch(thread.id),
+                child: SizedBox(
+                  width: 68,
+                  child: Column(
+                    children: [
+                      Stack(
+                        children: [
+                          Container(
+                            width: 64,
+                            height: 64,
+                            padding: const EdgeInsets.all(2.5),
+                            decoration: const BoxDecoration(
+                              gradient: AppColors.brandGradient,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Container(
+                              padding: const EdgeInsets.all(2),
+                              decoration: const BoxDecoration(
+                                color: AppColors.background,
+                                shape: BoxShape.circle,
+                              ),
+                              child: thread.avatarAsset != null
+                                  ? ClipOval(
+                                      child: Image.asset(
+                                        thread.avatarAsset!,
+                                        fit: BoxFit.cover,
+                                        alignment: Alignment.topCenter,
+                                        errorBuilder:
+                                            (context, error, stackTrace) =>
+                                                _InitialAvatar(
+                                                  thread: thread,
+                                                  size: 54,
+                                                ),
+                                      ),
+                                    )
+                                  : _InitialAvatar(thread: thread, size: 54),
+                            ),
+                          ),
+                          if (thread.isOnline)
+                            Positioned(
+                              right: 2,
+                              bottom: 2,
+                              child: Container(
+                                width: 14,
+                                height: 14,
+                                decoration: BoxDecoration(
+                                  color: AppColors.statusOnline,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: AppColors.background,
+                                    width: 2,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xxs + 1),
+                      Text(
+                        firstName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.caption.copyWith(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

@@ -59,5 +59,43 @@ void main() {
 
       chat.dispose();
     });
+
+    test('unmessaged match appears in newMatchThreads and promotes on send', () async {
+      final chat = ChatProvider();
+      final meet = MeetProvider();
+      final tasfia = meet.findById('tasfia')!;
+
+      final threadId = chat.openOrCreateThreadForProfile(tasfia, {'tech'});
+      expect(chat.newMatchThreads.map((t) => t.id), contains(threadId));
+      expect(chat.conversationThreads(0).map((t) => t.id), isNot(contains(threadId)));
+
+      await chat.sendMessage(threadId: threadId, text: 'Best Banani coffee spot?');
+      expect(chat.newMatchThreads.map((t) => t.id), isNot(contains(threadId)));
+      expect(chat.conversationThreads(0).map((t) => t.id), contains(threadId));
+
+      chat.dispose();
+    });
+
+    test('removeUnmessagedMatchThread removes only empty match threads', () async {
+      final chat = ChatProvider();
+      final meet = MeetProvider();
+      final nadia = meet.findById('nadia')!;
+      final tasfia = meet.findById('tasfia')!;
+
+      final emptyId = chat.openOrCreateThreadForProfile(tasfia, {'coffee'});
+      final messagedId = chat.openOrCreateThreadForProfile(nadia, {'travel'});
+      await chat.sendMessage(threadId: messagedId, text: 'Hey Nadia!');
+
+      chat.removeUnmessagedMatchThread(emptyId);
+      expect(chat.threadById(emptyId), isNull);
+
+      chat.removeUnmessagedMatchThread(messagedId);
+      expect(chat.threadById(messagedId), isNotNull);
+
+      chat.removeUnmessagedMatchThread(ChatProvider.supportThreadId);
+      expect(chat.threadById(ChatProvider.supportThreadId), isNotNull);
+
+      chat.dispose();
+    });
   });
 }
