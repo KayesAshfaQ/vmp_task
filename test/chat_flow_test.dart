@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vmp_retention_demo/core/services/preferences_service.dart';
 import 'package:vmp_retention_demo/features/chat/models/chat_thread.dart';
 import 'package:vmp_retention_demo/features/chat/providers/chat_provider.dart';
@@ -96,6 +97,83 @@ void main() {
       expect(chat.threadById(ChatProvider.supportThreadId), isNotNull);
 
       chat.dispose();
+    });
+
+    test('shouldShowJitPromptFor gates strictly per messaged match thread', () async {
+      final chat = ChatProvider();
+      final meet = MeetProvider();
+      final nadia = meet.findById('nadia')!;
+      final tasfia = meet.findById('tasfia')!;
+
+      final nadiaId = chat.openOrCreateThreadForProfile(nadia, {'coffee'});
+      final tasfiaId = chat.openOrCreateThreadForProfile(tasfia, {'tech'});
+
+      expect(chat.shouldShowJitPromptFor(nadiaId), isFalse);
+      expect(chat.shouldShowJitPromptFor(tasfiaId), isFalse);
+      expect(chat.shouldShowJitPromptFor(ChatProvider.supportThreadId), isFalse);
+
+      await chat.sendMessage(threadId: nadiaId, text: 'Best coffee in Uttara?');
+      expect(chat.shouldShowJitPromptFor(nadiaId), isTrue);
+      // Unmessaged match must NOT show the reply-alert card prematurely.
+      expect(chat.shouldShowJitPromptFor(tasfiaId), isFalse);
+      expect(chat.shouldShowJitPromptFor(ChatProvider.supportThreadId), isFalse);
+
+      chat.dispose();
+    });
+
+    test('generates distinct multi-turn contextual replies without repeating', () async {
+      final chat = ChatProvider();
+      final meet = MeetProvider();
+      final nadia = meet.findById('nadia')!;
+      final threadId = chat.openOrCreateThreadForProfile(nadia, {'coffee', 'travel'});
+
+      await chat.sendMessage(threadId: threadId, text: 'Any good coffee cafe?');
+      await Future<void>.delayed(const Duration(milliseconds: 1550));
+      await chat.sendMessage(threadId: threadId, text: 'Also love road trip travel plans');
+      await Future<void>.delayed(const Duration(milliseconds: 1550));
+      await chat.sendMessage(threadId: threadId, text: 'What music song is on repeat?');
+      await Future<void>.delayed(const Duration(milliseconds: 1550));
+
+      final incoming = chat
+          .threadById(threadId)!
+          .messages
+          .where((m) => !m.isFromMe)
+          .map((m) => m.text)
+          .toList();
+      expect(incoming.length, 3);
+      expect(incoming.toSet().length, 3);
+
+      chat.dispose();
+    });
+
+    test('persists chat threads and messages across restarts and clears on reset', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await PreferencesService.create();
+
+      final first = ChatProvider(preferences: prefs);
+      final meet = MeetProvider();
+      final tasfia = meet.findById('tasfia')!;
+      final threadId = first.openOrCreateThreadForProfile(tasfia, {'tech'});
+      await first.sendMessage(threadId: threadId, text: 'Hi Tasfia, building anything cool?');
+      await Future<void>.delayed(Duration.zero);
+
+      final restored = ChatProvider(preferences: prefs);
+      final restoredThread = restored.threadById(threadId);
+      expect(restoredThread, isNotNull);
+      expect(restoredThread!.messages.length, 1);
+      expect(restoredThread.messages.first.text, 'Hi Tasfia, building anything cool?');
+      expect(restoredThread.profile?.id, 'tasfia');
+      expect(restored.shouldShowJitPromptFor(threadId), isTrue);
+
+      await restored.reset();
+      final afterReset = ChatProvider(preferences: prefs);
+      expect(afterReset.threadById(threadId), isNull);
+      expect(afterReset.allThreads.length, 1);
+      expect(afterReset.threadById(ChatProvider.supportThreadId), isNotNull);
+
+      first.dispose();
+      restored.dispose();
+      afterReset.dispose();
     });
   });
 }

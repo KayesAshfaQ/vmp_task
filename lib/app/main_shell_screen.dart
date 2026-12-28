@@ -15,7 +15,9 @@ class MainShellScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final unreadCount = context.watch<ChatProvider>().totalUnreadCount;
+    final unreadCount = context.select<ChatProvider, int>(
+      (chat) => chat.totalUnreadCount,
+    );
     final currentIndex = navigationShell.currentIndex;
 
     return Scaffold(
@@ -88,56 +90,65 @@ class _NavTabButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = isSelected ? AppColors.brandPink : AppColors.textMuted;
+    final semanticLabel =
+        badgeCount > 0 ? '$label, $badgeCount unread' : label;
 
-    return InkWell(
-      onTap: onTap,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Stack(
-            clipBehavior: Clip.none,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: semanticLabel,
+      child: ExcludeSemantics(
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                isSelected ? activeIcon : icon,
-                color: color,
-                size: AppSizes.iconL,
-              ),
-              if (badgeCount > 0)
-                Positioned(
-                  right: -8,
-                  top: -5,
-                  child: Container(
-                    constraints: const BoxConstraints(
-                      minWidth: AppSizes.badgeMin - 2,
-                      minHeight: AppSizes.badgeMin - 2,
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    decoration: const BoxDecoration(
-                      gradient: AppColors.brandGradient,
-                      shape: BoxShape.circle,
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      '$badgeCount',
-                      style: AppTypography.caption.copyWith(
-                        fontSize: 10,
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w800,
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(
+                    isSelected ? activeIcon : icon,
+                    color: color,
+                    size: AppSizes.iconL,
+                  ),
+                  if (badgeCount > 0)
+                    Positioned(
+                      right: -8,
+                      top: -5,
+                      child: Container(
+                        constraints: const BoxConstraints(
+                          minWidth: AppSizes.badgeMin - 2,
+                          minHeight: AppSizes.badgeMin - 2,
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        decoration: const BoxDecoration(
+                          gradient: AppColors.brandGradient,
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          '$badgeCount',
+                          style: AppTypography.caption.copyWith(
+                            fontSize: 10,
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                label,
+                style: AppTypography.caption.copyWith(
+                  color: color,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 ),
+              ),
             ],
           ),
-          const SizedBox(height: AppSpacing.xxs),
-          Text(
-            label,
-            style: AppTypography.caption.copyWith(
-              color: color,
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

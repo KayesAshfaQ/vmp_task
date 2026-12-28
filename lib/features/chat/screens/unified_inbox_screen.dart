@@ -1,10 +1,12 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/utils/time_format.dart';
+import '../../../core/widgets/vmp_avatar.dart';
 import '../../../core/widgets/vmp_background_glow.dart';
 import '../../../core/widgets/vmp_glass_card.dart';
 import '../../../core/widgets/vmp_gradient_button.dart';
@@ -126,18 +128,22 @@ class _UnifiedInboxScreenState extends State<UnifiedInboxScreen> {
                         onOpenMatch: (threadId) =>
                             context.push('/chat/$threadId'),
                       ),
-                      const SizedBox(height: AppSpacing.m),
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                        child: Text(
-                          'Messages',
-                          style: AppTypography.label.copyWith(
-                            color: AppColors.textSecondary,
+                      if (conversations.isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.m),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                          child: Text(
+                            'Messages',
+                            style: AppTypography.label.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ],
-                    if (!hasMatches && newMatches.isEmpty && _filterIndex != 2) ...[
+                    if (!hasMatches &&
+                        newMatches.isEmpty &&
+                        _filterIndex != 2) ...[
                       VmpGlassCard(
                         backgroundColor: AppColors.surface,
                         borderRadius: AppRadii.l,
@@ -261,76 +267,43 @@ class _NewMatchesRail extends StatelessWidget {
             itemBuilder: (context, index) {
               final thread = matches[index];
               final firstName = thread.profile?.firstName ?? thread.title;
-              return GestureDetector(
-                key: ValueKey('new_match_${thread.id}'),
-                onTap: () => onOpenMatch(thread.id),
-                child: SizedBox(
-                  width: 68,
-                  child: Column(
-                    children: [
-                      Stack(
+              return Semantics(
+                button: true,
+                label: 'New match: $firstName',
+                child: ExcludeSemantics(
+                  child: GestureDetector(
+                    key: ValueKey('new_match_${thread.id}'),
+                    onTap: () => onOpenMatch(thread.id),
+                    child: SizedBox(
+                      width: 68,
+                      child: Column(
                         children: [
-                          Container(
-                            width: 64,
-                            height: 64,
-                            padding: const EdgeInsets.all(2.5),
-                            decoration: const BoxDecoration(
-                              gradient: AppColors.brandGradient,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Container(
-                              padding: const EdgeInsets.all(2),
-                              decoration: const BoxDecoration(
-                                color: AppColors.background,
-                                shape: BoxShape.circle,
-                              ),
-                              child: thread.avatarAsset != null
-                                  ? ClipOval(
-                                      child: Image.asset(
-                                        thread.avatarAsset!,
-                                        fit: BoxFit.cover,
-                                        alignment: Alignment.topCenter,
-                                        errorBuilder:
-                                            (context, error, stackTrace) =>
-                                                _InitialAvatar(
-                                                  thread: thread,
-                                                  size: 54,
-                                                ),
-                                      ),
-                                    )
-                                  : _InitialAvatar(thread: thread, size: 54),
+                          VmpAvatar(
+                            name: thread.title,
+                            avatarAsset: thread.avatarAsset,
+                            accentColors: thread.profile?.accentColors ??
+                                const [
+                                  AppColors.brandPink,
+                                  AppColors.surfaceElevated,
+                                ],
+                            size: AppSizes.avatarL,
+                            isOnline: thread.isOnline,
+                            onlineBorderColor: AppColors.background,
+                            showGradientRing: true,
+                          ),
+                          const SizedBox(height: AppSpacing.xxs + 1),
+                          Text(
+                            firstName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.caption.copyWith(
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                          if (thread.isOnline)
-                            Positioned(
-                              right: 2,
-                              bottom: 2,
-                              child: Container(
-                                width: 14,
-                                height: 14,
-                                decoration: BoxDecoration(
-                                  color: AppColors.statusOnline,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: AppColors.background,
-                                    width: 2,
-                                  ),
-                                ),
-                              ),
-                            ),
                         ],
                       ),
-                      const SizedBox(height: AppSpacing.xxs + 1),
-                      Text(
-                        firstName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.caption.copyWith(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               );
@@ -338,44 +311,6 @@ class _NewMatchesRail extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _InitialAvatar extends StatelessWidget {
-  const _InitialAvatar({required this.thread, required this.size});
-
-  final ChatThread thread;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = thread.profile?.accentColors ??
-        const [AppColors.brandPink, AppColors.surfaceElevated];
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: colors,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        border: Border.all(color: AppColors.borderStrong),
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        thread.title
-            .split(' ')
-            .map((part) => part.isEmpty ? '' : part[0])
-            .take(2)
-            .join(),
-        style: AppTypography.label.copyWith(
-          color: AppColors.textPrimary,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
     );
   }
 }
@@ -393,27 +328,36 @@ class _InboxFilterPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.m,
-          vertical: AppSpacing.xs,
-        ),
-        decoration: BoxDecoration(
-          gradient: selected ? AppColors.brandGradient : null,
-          color: selected ? null : AppColors.surfaceGlass,
-          borderRadius: BorderRadius.circular(AppRadii.pill),
-          border: Border.all(
-            color: selected ? Colors.transparent : AppColors.borderSubtle,
-          ),
-        ),
-        child: Text(
-          label,
-          style: AppTypography.caption.copyWith(
-            color: selected ? AppColors.textPrimary : AppColors.textSecondary,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: ExcludeSemantics(
+        child: GestureDetector(
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.m,
+              vertical: AppSpacing.xs,
+            ),
+            decoration: BoxDecoration(
+              gradient: selected ? AppColors.brandGradient : null,
+              color: selected ? null : AppColors.surfaceGlass,
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+              border: Border.all(
+                color: selected ? Colors.transparent : AppColors.borderSubtle,
+              ),
+            ),
+            child: Text(
+              label,
+              style: AppTypography.caption.copyWith(
+                color: selected
+                    ? AppColors.textPrimary
+                    : AppColors.textSecondary,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
           ),
         ),
       ),
@@ -446,53 +390,15 @@ class _ThreadRow extends StatelessWidget {
       onTap: onTap,
       child: Row(
         children: [
-          Stack(
-            children: [
-              if (thread.isSupport)
-                Container(
-                  width: AppSizes.avatarM,
-                  height: AppSizes.avatarM,
-                  decoration: const BoxDecoration(
-                    gradient: AppColors.brandGradient,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.support_agent_rounded,
-                    color: AppColors.textPrimary,
-                    size: AppSizes.iconL,
-                  ),
-                )
-              else if (thread.avatarAsset != null)
-                ClipOval(
-                  child: Image.asset(
-                    thread.avatarAsset!,
-                    width: AppSizes.avatarM,
-                    height: AppSizes.avatarM,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) =>
-                        _InitialAvatar(thread: thread, size: AppSizes.avatarM),
-                  ),
-                )
-              else
-                _InitialAvatar(thread: thread, size: AppSizes.avatarM),
-              if (thread.isOnline)
-                Positioned(
-                  right: 1,
-                  bottom: 1,
-                  child: Container(
-                    width: 12,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      color: AppColors.statusOnline,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppColors.surface,
-                        width: 2,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+          VmpAvatar(
+            name: thread.title,
+            avatarAsset: thread.avatarAsset,
+            accentColors: thread.profile?.accentColors ??
+                const [AppColors.brandPink, AppColors.surfaceElevated],
+            size: AppSizes.avatarM,
+            isSupport: thread.isSupport,
+            isOnline: thread.isOnline,
+            onlineBorderColor: AppColors.surface,
           ),
           const SizedBox(width: AppSpacing.s),
           Expanded(
@@ -501,22 +407,43 @@ class _ThreadRow extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Flexible(
-                      child: Text(
-                        thread.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.titleM,
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              thread.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.titleM,
+                            ),
+                          ),
+                          if (thread.isVerified) ...[
+                            const SizedBox(width: AppSpacing.xxs),
+                            Icon(
+                              Icons.verified_rounded,
+                              size: AppSizes.iconS,
+                              color: thread.isSupport
+                                  ? AppColors.brandPink
+                                  : AppColors.statusVerified,
+                            ),
+                          ],
+                        ],
                       ),
                     ),
-                    if (thread.isVerified) ...[
-                      const SizedBox(width: AppSpacing.xxs),
-                      Icon(
-                        Icons.verified_rounded,
-                        size: AppSizes.iconS,
-                        color: thread.isSupport
-                            ? AppColors.brandPink
-                            : AppColors.statusVerified,
+                    if (lastMsg != null) ...[
+                      const SizedBox(width: AppSpacing.xs),
+                      Text(
+                        formatInboxTimestamp(lastMsg.sentAt),
+                        style: AppTypography.caption.copyWith(
+                          fontSize: 11,
+                          color: thread.unreadCount > 0
+                              ? AppColors.brandPink
+                              : AppColors.textMuted,
+                          fontWeight: thread.unreadCount > 0
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
                       ),
                     ],
                   ],

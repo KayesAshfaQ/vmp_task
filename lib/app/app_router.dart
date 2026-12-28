@@ -8,8 +8,8 @@ import '../features/onboarding/providers/onboarding_provider.dart';
 import '../features/onboarding/screens/interest_onboarding_screen.dart';
 import 'main_shell_screen.dart';
 
-/// Centralized `go_router` configuration supporting shell tabs and
-/// direct deep-linking from real Android local notifications.
+/// Centralized `go_router` configuration supporting shell tabs,
+/// pushable `/edit-interests`, and direct deep-linking from notifications.
 class AppRouter {
   AppRouter({required OnboardingProvider onboardingProvider}) {
     router = GoRouter(
@@ -21,6 +21,13 @@ class AppRouter {
           path: '/onboarding',
           name: 'onboarding',
           builder: (context, state) => const InterestOnboardingScreen(),
+        ),
+        GoRoute(
+          path: '/edit-interests',
+          name: 'edit_interests',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (context, state) =>
+              const InterestOnboardingScreen(isEditMode: true),
         ),
         StatefulShellRoute.indexedStack(
           builder: (context, state, navigationShell) {
@@ -53,7 +60,12 @@ class AppRouter {
           parentNavigatorKey: rootNavigatorKey,
           builder: (context, state) {
             final threadId = state.pathParameters['threadId'] ?? 'vmp_support';
-            return UnifiedChatScreen(threadId: threadId);
+            final initialDraft =
+                state.extra is String ? state.extra as String : null;
+            return UnifiedChatScreen(
+              threadId: threadId,
+              initialDraft: initialDraft,
+            );
           },
         ),
       ],

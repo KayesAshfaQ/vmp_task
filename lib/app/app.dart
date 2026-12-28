@@ -34,24 +34,29 @@ class _VmpRetentionAppState extends State<VmpRetentionApp> {
   void initState() {
     super.initState();
     _onboardingProvider = OnboardingProvider(preferences: widget.preferences);
-    _meetProvider = MeetProvider();
+    _meetProvider = MeetProvider(preferences: widget.preferences);
     _chatProvider = ChatProvider(
       preferences: widget.preferences,
       notificationService: widget.notificationService,
     );
     _appRouter = AppRouter(onboardingProvider: _onboardingProvider);
 
+    _initNotifications();
+  }
+
+  Future<void> _initNotifications() async {
     final notifications =
         widget.notificationService ?? LocalNotificationService.instance;
-    notifications.initialize(onNotificationTap: _handleNotificationTap);
+    await notifications.initialize(onNotificationTap: _handleNotificationTap);
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final launchThreadId = notifications.consumeInitialThreadId();
-      if (launchThreadId != null) {
+    if (!mounted) return;
+    final launchThreadId = notifications.consumeInitialThreadId();
+    if (launchThreadId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
         _handleNotificationTap(launchThreadId);
-      }
-    });
+      });
+    }
   }
 
   void _handleNotificationTap(String threadId) {

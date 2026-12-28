@@ -78,8 +78,10 @@ class EmptyDeckView extends StatelessWidget {
             onPressed: onPrimaryAction,
           ),
           const SizedBox(height: AppSpacing.xs),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 2,
             children: [
               TextButton(
                 onPressed: onViewDailyPicks,

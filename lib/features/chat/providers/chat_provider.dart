@@ -4,13 +4,14 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/services/local_notification_service.dart';
 import '../../../core/services/preferences_service.dart';
+import '../../meet/data/mock_profiles.dart';
 import '../../meet/models/user_profile.dart';
 import '../../onboarding/models/interest_item.dart';
 import '../models/chat_message.dart';
 import '../models/chat_thread.dart';
 
 /// Feature-first provider managing the clean unified inbox, unified chat UI,
-/// simulated contextual replies, and Just-in-Time Android local notifications.
+/// persistence, multi-turn contextual replies, and Just-in-Time notifications.
 class ChatProvider extends ChangeNotifier {
   ChatProvider({
     PreferencesService? preferences,
@@ -21,10 +22,16 @@ class ChatProvider extends ChangeNotifier {
        _promptState =
            preferences?.notificationPromptState ??
            NotificationPromptState.notAsked {
-    _seedInitialThreads();
+    _restoreOrSeedThreads();
   }
 
   static const String supportThreadId = 'vmp_support';
+
+  static const List<String> _supportReplies = <String>[
+    'Thanks for reaching out! Our team got your note — and notice both Support and Match chats share this exact same unified VMP chat component.',
+    'Got it! We\'ve logged your feedback. By keeping Support inside the same thread UI as matches, the app stays lighter and feels more consistent.',
+    'Always happy to help! If you want to test Day-1 push alerts too, open any match thread and tap the bell icon in the header.',
+  ];
 
   final PreferencesService? _preferences;
   final LocalNotificationService _notifications;
@@ -53,14 +60,25 @@ class ChatProvider extends ChangeNotifier {
       _hasSentFirstMatchMessage &&
       _promptState == NotificationPromptState.notAsked;
 
+  /// Per-thread gate so unmessaged match chats never display a premature
+  /// "Don't miss their reply" prompt.
+  bool shouldShowJitPromptFor(String threadId) {
+    if (_promptState != NotificationPromptState.notAsked) return false;
+    final thread = _threads[threadId];
+    if (thread == null || thread.type != ThreadType.match) return false;
+    return thread.hasUserMessage;
+  }
+
   int get totalUnreadCount =>
       _threads.values.fold(0, (sum, thread) => sum + thread.unreadCount);
 
   List<ChatThread> get allThreads {
     final list = _threads.values.toList();
     list.sort((a, b) {
-      final timeA = a.lastMessage?.sentAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-      final timeB = b.lastMessage?.sentAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      final timeA =
+          a.lastMessage?.sentAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      final timeB =
+          b.lastMessage?.sentAt ?? DateTime.fromMillisecondsSinceEpoch(0);
       return timeB.compareTo(timeA);
     });
     return list;
@@ -103,11 +121,65 @@ class ChatProvider extends ChangeNotifier {
     if (_lastActiveMatchThreadId == threadId) {
       _lastActiveMatchThreadId = null;
     }
+    _persistState();
     notifyListeners();
   }
 
   ChatThread? threadById(String threadId) => _threads[threadId];
   bool isTyping(String threadId) => _typingByThread[threadId] ?? false;
+
+  UserProfile? _findMockProfile(String id) {
+    for (final profile in MockProfiles.all) {
+      if (profile.id == id) return profile;
+    }
+    return null;
+  }
+
+  void _restoreOrSeedThreads() {
+    final data = _preferences?.chatStateJson;
+    if (data == null) {
+      _seedInitialThreads();
+      return;
+    }
+
+    try {
+      final rawThreads = data['threads'];
+      if (rawThreads is List) {
+        for (final entry in rawThreads) {
+          if (entry is! Map) continue;
+          final thread = ChatThread.fromJson(
+            Map<String, dynamic>.from(entry),
+            profileLookup: _findMockProfile,
+          );
+          if (thread.id.isNotEmpty) {
+            _threads[thread.id] = thread;
+          }
+        }
+      }
+      _hasSentFirstMatchMessage =
+          data['hasSentFirstMatchMessage'] as bool? ?? false;
+      _lastActiveMatchThreadId = data['lastActiveMatchThreadId'] as String?;
+      _messageSeq = (data['messageSeq'] as num?)?.toInt() ?? 0;
+    } on Object {
+      _threads.clear();
+    }
+
+    if (!_threads.containsKey(supportThreadId)) {
+      _seedInitialThreads();
+    }
+  }
+
+  void _persistState() {
+    final prefs = _preferences;
+    if (prefs == null) return;
+    final payload = <String, dynamic>{
+      'hasSentFirstMatchMessage': _hasSentFirstMatchMessage,
+      'lastActiveMatchThreadId': _lastActiveMatchThreadId,
+      'messageSeq': _messageSeq,
+      'threads': _threads.values.map((t) => t.toJson()).toList(growable: false),
+    };
+    unawaited(prefs.setChatStateJson(payload));
+  }
 
   void _seedInitialThreads() {
     _threads[supportThreadId] = ChatThread(
@@ -142,6 +214,7 @@ class ChatProvider extends ChangeNotifier {
     final thread = _threads[threadId];
     if (thread == null || thread.unreadCount == 0) return;
     _threads[threadId] = thread.copyWith(unreadCount: 0);
+    _persistState();
     notifyListeners();
   }
 
@@ -158,6 +231,7 @@ class ChatProvider extends ChangeNotifier {
       _threads[profile.id] = existing.copyWith(
         sharedInterestIds: sharedIds,
       );
+      _persistState();
       notifyListeners();
       return profile.id;
     }
@@ -166,7 +240,8 @@ class ChatProvider extends ChangeNotifier {
       id: profile.id,
       type: ThreadType.match,
       title: profile.name,
-      subtitle: '${profile.area} · ${profile.distanceKm} km · ${profile.lastActiveLabel}',
+      subtitle:
+          '${profile.area} · ${profile.distanceKm} km · ${profile.lastActiveLabel}',
       avatarAsset: profile.avatarAsset,
       isVerified: profile.isFaceVerified,
       isOnline: profile.isActiveNow,
@@ -174,6 +249,7 @@ class ChatProvider extends ChangeNotifier {
       profile: profile,
       messages: const <ChatMessage>[],
     );
+    _persistState();
     notifyListeners();
     return profile.id;
   }
@@ -196,10 +272,11 @@ class ChatProvider extends ChangeNotifier {
       sentAt: DateTime.now(),
     );
 
-    _threads[threadId] = thread.copyWith(
+    final updatedThread = thread.copyWith(
       messages: [...thread.messages, msg],
       unreadCount: 0,
     );
+    _threads[threadId] = updatedThread;
 
     if (thread.type == ThreadType.match) {
       _hasSentFirstMatchMessage = true;
@@ -207,10 +284,13 @@ class ChatProvider extends ChangeNotifier {
     }
 
     _typingByThread[threadId] = true;
+    _persistState();
     notifyListeners();
 
-    final replyText = _generateContextualReply(thread);
-    final timer = Timer(const Duration(milliseconds: 1400), () {
+    final replyText = _generateContextualReply(updatedThread, trimmed);
+    late final Timer timer;
+    timer = Timer(const Duration(milliseconds: 1400), () {
+      _activeTimers.remove(timer);
       _appendIncomingReply(
         threadId: threadId,
         replyText: replyText,
@@ -220,19 +300,86 @@ class ChatProvider extends ChangeNotifier {
     _activeTimers.add(timer);
   }
 
-  String _generateContextualReply(ChatThread thread) {
+  String _generateContextualReply(ChatThread thread, String userText) {
+    final alreadySent = thread.messages
+        .where((m) => !m.isFromMe)
+        .map((m) => m.text)
+        .toSet();
+
     if (thread.isSupport) {
-      return 'Thanks for reaching out! Our team got your note — and notice both Support and Match chats now use this exact same unified VMP chat component.';
+      for (final candidate in _supportReplies) {
+        if (!alreadySent.contains(candidate)) return candidate;
+      }
+      final turn = thread.messages.where((m) => m.isFromMe).length;
+      return 'Noted (msg #$turn)! Our demo support team is here whenever you want to compare this unified thread UI with match chats.';
     }
+
     final profile = thread.profile;
     if (profile == null) {
-      return 'Hey! Nice to hear from you — how is your day going?';
+      const generic = <String>[
+        'Hey! Nice to hear from you — how is your day going?',
+        'Totally! What plans do you have for the weekend?',
+        'Sounds fun! Tell me a little more about that.',
+      ];
+      for (final candidate in generic) {
+        if (!alreadySent.contains(candidate)) return candidate;
+      }
+      return 'Haha love that energy — what should we chat about next?';
     }
+
+    final lower = userText.toLowerCase();
+
+    // 1. Keyword match on the user's latest message for natural multi-turn flow.
+    const keywordMap = <String, List<String>>{
+      'coffee': ['coffee', 'latte', 'espresso', 'cafe', 'brew', 'caffeine'],
+      'travel': ['travel', 'trip', 'sylhet', 'sajek', 'cox', 'tour', 'road'],
+      'tech': ['tech', 'app', 'code', 'flutter', 'android', 'ai', 'build'],
+      'cricket': ['cricket', 't20', 'test', 'match', 'stadium', 'bd'],
+      'music': ['music', 'song', 'playlist', 'band', 'coke studio', 'indie'],
+      'photography': ['photo', 'camera', 'sunset', 'golden', 'shoot', 'lens'],
+      'gaming': ['game', 'gaming', 'valorant', 'fifa', 'pc', 'console'],
+      'movies': ['movie', 'film', 'watch', 'dune', 'interstellar', 'cinema'],
+      'fitness': ['gym', 'workout', 'fitness', 'pilates', 'run', 'morning'],
+      'foodie': ['food', 'eat', 'biryani', 'kacchi', 'fuchka', 'khichuri'],
+    };
+
+    for (final entry in keywordMap.entries) {
+      if (entry.value.any(lower.contains)) {
+        final reply = profile.simulatedReplies[entry.key];
+        if (reply != null && !alreadySent.contains(reply)) return reply;
+      }
+    }
+
+    // 2. Unused shared-interest reply.
     for (final interestId in thread.sharedInterestIds) {
       final contextual = profile.simulatedReplies[interestId];
-      if (contextual != null) return contextual;
+      if (contextual != null && !alreadySent.contains(contextual)) {
+        return contextual;
+      }
     }
-    return profile.fallbackReply;
+
+    // 3. Any other unused profile interest reply.
+    for (final reply in profile.simulatedReplies.values) {
+      if (!alreadySent.contains(reply)) return reply;
+    }
+
+    // 4. Fallback + multi-turn conversational follow-ups (never repeat verbatim).
+    if (!alreadySent.contains(profile.fallbackReply)) {
+      return profile.fallbackReply;
+    }
+
+    final followUps = <String>[
+      'That actually sounds awesome! Usually free around ${profile.area} on weekends if you ever want to hang out.',
+      'Haha fair point! What\'s been the highlight of your week so far?',
+      'Love talking with someone who actually keeps the conversation going. What do you do to unwind after work?',
+      'Good taste! I\'ll definitely keep that recommendation in mind next time I\'m around ${profile.area}.',
+    ];
+    for (final candidate in followUps) {
+      if (!alreadySent.contains(candidate)) return candidate;
+    }
+
+    final turn = thread.messages.where((m) => m.isFromMe).length;
+    return 'Sounds great! (#$turn) Always fun chatting with you — what\'s next on your list today?';
   }
 
   void _appendIncomingReply({
@@ -257,9 +404,12 @@ class ChatProvider extends ChangeNotifier {
       messages: [...thread.messages, incoming],
       unreadCount: isOpen ? 0 : thread.unreadCount + 1,
     );
+    _persistState();
     notifyListeners();
 
-    if (scheduleNotificationIfGranted && notificationsEnabled) {
+    // Only auto-fire background notifications when the user isn't actively
+    // viewing the thread (demo 5s push on JIT enable still fires normally).
+    if (scheduleNotificationIfGranted && notificationsEnabled && !isOpen) {
       _scheduleRealLocalNotification(
         threadId: threadId,
         delay: const Duration(seconds: 5),
@@ -329,8 +479,7 @@ class ChatProvider extends ChangeNotifier {
     final sharedLabels = thread.sharedInterestIds
         .map(InterestCatalog.labelFor)
         .toList(growable: false);
-    final preview =
-        thread.lastMessage != null && !thread.lastMessage!.isFromMe
+    final preview = thread.lastMessage != null && !thread.lastMessage!.isFromMe
         ? thread.lastMessage!.text
         : 'Still around ${thread.profile?.area ?? 'nearby'}? Would love to continue our chat!';
 
@@ -355,7 +504,9 @@ class ChatProvider extends ChangeNotifier {
     _autoPushScheduled = true;
     notifyListeners();
 
-    final timer = Timer(delay, () {
+    late final Timer timer;
+    timer = Timer(delay, () {
+      _activeTimers.remove(timer);
       _autoPushScheduled = false;
       final latest = _threads[threadId];
       if (latest == null) {
@@ -393,9 +544,11 @@ class ChatProvider extends ChangeNotifier {
     _autoPushScheduled = false;
     _currentlyOpenThreadId = null;
     _lastActiveMatchThreadId = null;
+    _messageSeq = 0;
     _promptState = NotificationPromptState.notAsked;
     _seedInitialThreads();
     notifyListeners();
+    await _preferences?.clearChatState();
     await _preferences?.setNotificationPromptState(
       NotificationPromptState.notAsked,
     );

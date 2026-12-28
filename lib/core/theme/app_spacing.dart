@@ -31,12 +31,11 @@ abstract final class AppSizes {
   static const double iconM = 20.0;
   static const double iconL = 24.0;
   static const double dotS = 8.0;
-  static const double cardImageHeight = 290.0;
   static const double progressBarHeight = 4.0;
   static const double borderThin = 1.0;
   static const double borderSelected = 1.5;
   static const double badgeMin = 18.0;
-  static const double actionButtonS = 46.0;
+  static const double actionButtonS = 48.0;
   static const double actionButtonM = 52.0;
   static const double actionButtonL = 62.0;
 }

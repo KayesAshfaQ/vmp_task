@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -8,22 +8,27 @@ import '../../../core/widgets/vmp_glass_card.dart';
 import '../../../core/widgets/vmp_gradient_button.dart';
 
 /// Value-driven Just-in-Time notification card that slides in ONLY AFTER
-/// the user sends their first icebreaker — contrasting directly with VMP's
-/// real bug of showing the OS notification dialog over a VIP paywall.
+/// the user sends their first message in that match thread.
 class JitNotificationCard extends StatelessWidget {
   const JitNotificationCard({
     required this.matchFirstName,
     required this.onEnable,
     required this.onDismiss,
+    this.hasReceivedReply = false,
     super.key,
   });
 
   final String matchFirstName;
   final VoidCallback onEnable;
   final VoidCallback onDismiss;
+  final bool hasReceivedReply;
 
   @override
   Widget build(BuildContext context) {
+    final titleText = hasReceivedReply
+        ? "Never miss $matchFirstName's next reply"
+        : "Don't miss $matchFirstName's reply";
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.m,
@@ -60,10 +65,7 @@ class JitNotificationCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Don\'t miss $matchFirstName\'s reply',
-                        style: AppTypography.titleM,
-                      ),
+                      Text(titleText, style: AppTypography.titleM),
                       Text(
                         'Real replies & Daily Picks only — zero promo spam.',
                         style: AppTypography.caption.copyWith(

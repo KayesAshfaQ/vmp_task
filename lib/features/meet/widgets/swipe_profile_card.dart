@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/widgets/vmp_avatar.dart';
+import '../../../core/widgets/vmp_badges.dart';
 import '../../onboarding/models/interest_item.dart';
 import '../models/user_profile.dart';
 
@@ -103,7 +105,7 @@ class SwipeProfileCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Flexible(
-                  child: _StatusPill(
+                  child: VmpStatusPill(
                     label: profile.lastActiveLabel,
                     dotColor: profile.isActiveNow
                         ? AppColors.statusOnline
@@ -112,7 +114,7 @@ class SwipeProfileCard extends StatelessWidget {
                 ),
                 if (profile.isFaceVerified) ...[
                   const SizedBox(width: AppSpacing.xs),
-                  const Flexible(child: _VerifiedBadge()),
+                  const Flexible(child: VmpVerifiedBadge()),
                 ],
               ],
             ),
@@ -176,7 +178,7 @@ class SwipeProfileCard extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.m,
                   AppSpacing.l,
-                  AppSpacing.m,
+                  AppSpacing.xs,
                   AppSpacing.m,
                 ),
                 child: Column(
@@ -188,83 +190,108 @@ class SwipeProfileCard extends StatelessWidget {
                       children: [
                         Flexible(
                           child: Text(
-                            '${profile.name}, ${profile.age}',
+                            profile.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTypography.headline.copyWith(
-                              fontSize: 26,
+                              fontSize: 25,
                             ),
                           ),
                         ),
-                        if (sharedInterestIds.isNotEmpty) ...[
-                          const SizedBox(width: AppSpacing.xs),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.xs,
-                              vertical: AppSpacing.xxs,
-                            ),
-                            decoration: BoxDecoration(
-                              gradient: AppColors.brandGradient,
-                              borderRadius: BorderRadius.circular(AppRadii.pill),
-                            ),
-                            child: Text(
-                              '${sharedInterestIds.length} shared',
-                              style: AppTypography.caption.copyWith(
-                                color: AppColors.textPrimary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
+                        Text(
+                          ', ${profile.age}',
+                          style: AppTypography.headline.copyWith(
+                            fontSize: 25,
+                            fontWeight: FontWeight.w600,
                           ),
-                        ],
-                        const SizedBox(width: AppSpacing.xs),
+                        ),
+                        const Spacer(),
                         _InfoIconButton(
                           key: ValueKey('info_${profile.id}'),
+                          firstName: profile.firstName,
                           onTap: onOpenDetails,
                         ),
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.location_on_rounded,
-                          size: AppSizes.iconXs,
-                          color: AppColors.textSecondary,
-                        ),
-                        const SizedBox(width: AppSpacing.xxs),
-                        Text(
-                          '${profile.area} · ${profile.distanceKm} km away',
-                          style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textPrimary.withValues(alpha: 0.85),
+                    const SizedBox(height: 2),
+                    Padding(
+                      padding: const EdgeInsets.only(right: AppSpacing.xs),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.location_on_rounded,
+                                size: AppSizes.iconXs,
+                                color: AppColors.textSecondary,
+                              ),
+                              const SizedBox(width: AppSpacing.xxs),
+                              Flexible(
+                                child: Text(
+                                  '${profile.area} · ${profile.distanceKm} km away',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: AppColors.textPrimary.withValues(
+                                      alpha: 0.85,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if (sharedInterestIds.isNotEmpty) ...[
+                                const SizedBox(width: AppSpacing.xs),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.xs,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    gradient: AppColors.brandGradient,
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadii.pill,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '${sharedInterestIds.length} shared',
+                                    style: AppTypography.caption.copyWith(
+                                      fontSize: 11,
+                                      color: AppColors.textPrimary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      profile.bio,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            profile.bio,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.bodySmall.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.s),
+                          Wrap(
+                            spacing: AppSpacing.xs,
+                            runSpacing: AppSpacing.xs,
+                            children: [
+                              for (final interestId in visibleInterests)
+                                VmpInterestPill(
+                                  label: InterestCatalog.labelFor(interestId),
+                                  isShared: sharedSet.contains(interestId),
+                                ),
+                              if (overflowCount > 0)
+                                VmpInterestPill(
+                                  label: '+$overflowCount',
+                                  isShared: false,
+                                ),
+                            ],
+                          ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.s),
-                    Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xs,
-                      children: [
-                        for (final interestId in visibleInterests)
-                          _InterestPill(
-                            label: InterestCatalog.labelFor(interestId),
-                            isShared: sharedSet.contains(interestId),
-                          ),
-                        if (overflowCount > 0)
-                          _InterestPill(
-                            label: '+$overflowCount',
-                            isShared: false,
-                          ),
-                      ],
                     ),
                   ],
                 ),
@@ -322,147 +349,44 @@ class _SwipeStamp extends StatelessWidget {
 }
 
 class _InfoIconButton extends StatelessWidget {
-  const _InfoIconButton({required this.onTap, super.key});
+  const _InfoIconButton({
+    required this.firstName,
+    required this.onTap,
+    super.key,
+  });
 
+  final String firstName;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadii.pill),
-      child: Container(
-        width: 30,
-        height: 30,
-        decoration: BoxDecoration(
-          color: AppColors.surfaceGlassStrong,
-          shape: BoxShape.circle,
-          border: Border.all(color: AppColors.borderStrong),
-        ),
-        child: const Icon(
-          Icons.info_outline_rounded,
-          size: AppSizes.iconS + 2,
-          color: AppColors.textPrimary,
-        ),
-      ),
-    );
-  }
-}
-
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({required this.label, required this.dotColor});
-
-  final String label;
-  final Color dotColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.s - 2,
-        vertical: AppSpacing.xxs + 2,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.background.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-        border: Border.all(color: AppColors.borderSubtle),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: AppSizes.dotS,
-            height: AppSizes.dotS,
-            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: AppSpacing.xs - 2),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.caption.copyWith(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w600,
+    return Semantics(
+      button: true,
+      label: "View $firstName's profile",
+      child: ExcludeSemantics(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadii.pill),
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Center(
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceGlassStrong,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.borderStrong),
+                ),
+                child: const Icon(
+                  Icons.info_outline_rounded,
+                  size: AppSizes.iconS + 2,
+                  color: AppColors.textPrimary,
+                ),
               ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _VerifiedBadge extends StatelessWidget {
-  const _VerifiedBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.s - 2,
-        vertical: AppSpacing.xxs + 2,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.background.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-        border: Border.all(
-          color: AppColors.statusVerified.withValues(alpha: 0.55),
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.verified_rounded,
-            size: AppSizes.iconXs,
-            color: AppColors.statusVerified,
-          ),
-          const SizedBox(width: AppSpacing.xxs),
-          Flexible(
-            child: Text(
-              'Face Verified',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.caption.copyWith(
-                color: AppColors.statusVerified,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InterestPill extends StatelessWidget {
-  const _InterestPill({required this.label, required this.isShared});
-
-  final String label;
-  final bool isShared;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.s - 2,
-        vertical: AppSpacing.xxs + 1,
-      ),
-      decoration: BoxDecoration(
-        color: isShared
-            ? AppColors.brandPinkSoft
-            : AppColors.background.withValues(alpha: 0.48),
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-        border: Border.all(
-          color: isShared ? AppColors.brandPinkBorder : AppColors.borderStrong,
-        ),
-      ),
-      child: Text(
-        label,
-        style: AppTypography.caption.copyWith(
-          color: isShared ? AppColors.textPrimary : AppColors.textSecondary,
-          fontWeight: isShared ? FontWeight.w700 : FontWeight.w500,
         ),
       ),
     );
@@ -476,12 +400,6 @@ class _StylizedPortraitArtwork extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initials = profile.name
-        .split(' ')
-        .map((part) => part.isEmpty ? '' : part[0])
-        .take(2)
-        .join();
-
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: RadialGradient(
@@ -519,7 +437,7 @@ class _StylizedPortraitArtwork extends StatelessWidget {
               ),
               alignment: Alignment.center,
               child: Text(
-                initials,
+                initialsFromName(profile.name),
                 style: AppTypography.display.copyWith(
                   fontSize: 48,
                   color: AppColors.textPrimary.withValues(alpha: 0.94),

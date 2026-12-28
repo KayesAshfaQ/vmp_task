@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vmp_retention_demo/core/services/preferences_service.dart';
 import 'package:vmp_retention_demo/features/meet/providers/meet_provider.dart';
 
 void main() {
@@ -139,6 +141,65 @@ void main() {
       expect(meet.matchedCount, 0);
       expect(meet.passedCount, 0);
       expect(meet.deckProfiles({'coffee', 'travel'}).any((p) => p.id == 'nadia'), isTrue);
+    });
+
+    test('recordExternalIcebreaker excludes profile from deck epoch and matches', () {
+      final meet = MeetProvider();
+      final nadia = meet.findById('nadia')!;
+      final prevGen = meet.deckGeneration;
+
+      final record = meet.recordExternalIcebreaker(nadia);
+      expect(record.wasMatch, isTrue);
+      expect(meet.isMatched('nadia'), isTrue);
+      expect(meet.deckGeneration, prevGen + 1);
+      expect(meet.deckQueue({'coffee'}).any((p) => p.id == 'nadia'), isFalse);
+    });
+
+    test('cycleMaxDistanceKm rotates through 10 -> 20 -> 50 -> 10 km', () {
+      final meet = MeetProvider();
+      expect(meet.maxDistanceKm, 20);
+
+      meet.cycleMaxDistanceKm();
+      expect(meet.maxDistanceKm, 50);
+
+      meet.cycleMaxDistanceKm();
+      expect(meet.maxDistanceKm, 10);
+
+      meet.cycleMaxDistanceKm();
+      expect(meet.maxDistanceKm, 20);
+    });
+
+    test('persists swipes, matches, and filters in SharedPreferences', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await PreferencesService.create();
+
+      final first = MeetProvider(preferences: prefs);
+      final nadia = first.findById('nadia')!;
+      final farhan = first.findById('farhan')!;
+      first.recordSwipe(nadia, SwipeDecision.like);
+      first.recordSwipe(farhan, SwipeDecision.pass);
+      first.cycleMaxDistanceKm(); // 20 -> 50
+      first.toggleActiveAndVerifiedOnly(); // true -> false
+      await Future<void>.delayed(Duration.zero);
+
+      final restored = MeetProvider(preferences: prefs);
+      expect(restored.maxDistanceKm, 50);
+      expect(restored.activeAndVerifiedOnly, isFalse);
+      expect(restored.isMatched('nadia'), isTrue);
+      expect(restored.passedCount, 1);
+      expect(restored.deckQueue({'coffee'}).any((p) => p.id == 'nadia'), isFalse);
+      expect(restored.deckQueue({'coffee'}).any((p) => p.id == 'farhan'), isFalse);
+
+      await restored.reset();
+      final afterReset = MeetProvider(preferences: prefs);
+      expect(afterReset.matchedCount, 0);
+      expect(afterReset.passedCount, 0);
+      expect(afterReset.maxDistanceKm, 20);
+      expect(afterReset.activeAndVerifiedOnly, isTrue);
+
+      first.dispose();
+      restored.dispose();
+      afterReset.dispose();
     });
   });
 }

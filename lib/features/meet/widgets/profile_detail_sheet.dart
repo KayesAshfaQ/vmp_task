@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/widgets/vmp_avatar.dart';
+import '../../../core/widgets/vmp_badges.dart';
 import '../../../core/widgets/vmp_glass_card.dart';
 import '../../onboarding/models/interest_item.dart';
 import '../models/user_profile.dart';
@@ -20,13 +22,14 @@ Future<void> showProfileDetailSheet({
 }) {
   return showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (sheetContext) {
       return DraggableScrollableSheet(
-        initialChildSize: 0.82,
+        initialChildSize: 0.88,
         minChildSize: 0.55,
-        maxChildSize: 0.94,
+        maxChildSize: 0.95,
         expand: false,
         builder: (context, scrollController) {
           return _ProfileDetailContent(
@@ -79,11 +82,6 @@ class _ProfileDetailContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sharedSet = sharedInterestIds.toSet();
-    final initials = profile.name
-        .split(' ')
-        .map((part) => part.isEmpty ? '' : part[0])
-        .take(2)
-        .join();
 
     return Container(
       decoration: const BoxDecoration(
@@ -110,7 +108,7 @@ class _ProfileDetailContent extends StatelessWidget {
               padding: EdgeInsets.zero,
               children: [
                 SizedBox(
-                  height: 260,
+                  height: 300,
                   width: double.infinity,
                   child: Stack(
                     fit: StackFit.expand,
@@ -119,20 +117,36 @@ class _ProfileDetailContent extends StatelessWidget {
                         Image.asset(
                           profile.avatarAsset!,
                           fit: BoxFit.cover,
-                          alignment: Alignment.topCenter,
+                          alignment: const Alignment(0, -0.35),
                           errorBuilder: (context, error, stackTrace) =>
                               _FallbackBanner(
                                 colors: profile.accentColors,
-                                initials: initials,
+                                initials: initialsFromName(profile.name),
                               ),
                         )
                       else
                         _FallbackBanner(
                           colors: profile.accentColors,
-                          initials: initials,
+                          initials: initialsFromName(profile.name),
                         ),
                       const DecoratedBox(
-                        decoration: BoxDecoration(gradient: AppColors.cardScrim),
+                        decoration: BoxDecoration(
+                          gradient: AppColors.cardTopScrim,
+                        ),
+                      ),
+                      const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              Color(0x00000000),
+                              Color(0x660E0C10),
+                              Color(0xF519161D),
+                            ],
+                            stops: [0.45, 0.72, 1.0],
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                          ),
+                        ),
                       ),
                       Positioned(
                         top: AppSpacing.s,
@@ -140,7 +154,7 @@ class _ProfileDetailContent extends StatelessWidget {
                         right: AppSpacing.m,
                         child: Row(
                           children: [
-                            _MiniStatusBadge(
+                            VmpStatusPill(
                               label: profile.lastActiveLabel,
                               dotColor: profile.isActiveNow
                                   ? AppColors.statusOnline
@@ -148,58 +162,24 @@ class _ProfileDetailContent extends StatelessWidget {
                             ),
                             const Spacer(),
                             if (profile.isFaceVerified)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: AppSpacing.s - 2,
-                                  vertical: AppSpacing.xxs + 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.background.withValues(
-                                    alpha: 0.72,
-                                  ),
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadii.pill,
-                                  ),
-                                  border: Border.all(
-                                    color: AppColors.statusVerified.withValues(
-                                      alpha: 0.55,
-                                    ),
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(
-                                      Icons.verified_rounded,
-                                      size: AppSizes.iconXs,
-                                      color: AppColors.statusVerified,
-                                    ),
-                                    const SizedBox(width: AppSpacing.xxs),
-                                    Text(
-                                      'Face Verified',
-                                      style: AppTypography.caption.copyWith(
-                                        color: AppColors.statusVerified,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
+                              const VmpVerifiedBadge(),
                           ],
                         ),
                       ),
                       Positioned(
                         left: AppSpacing.m,
                         right: AppSpacing.m,
-                        bottom: AppSpacing.m,
+                        bottom: AppSpacing.s,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               '${profile.name}, ${profile.age}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: AppTypography.headline,
                             ),
-                            const SizedBox(height: AppSpacing.xxs),
+                            const SizedBox(height: 2),
                             Row(
                               children: [
                                 const Icon(
@@ -221,26 +201,32 @@ class _ProfileDetailContent extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.all(AppSpacing.m),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.m,
+                    AppSpacing.s,
+                    AppSpacing.m,
+                    AppSpacing.m,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('About', style: AppTypography.titleM),
-                      const SizedBox(height: AppSpacing.xs),
+                      const SizedBox(height: AppSpacing.xxs),
                       Text(
                         profile.bio,
-                        style: AppTypography.body.copyWith(
+                        style: AppTypography.bodySmall.copyWith(
                           color: AppColors.textSecondary,
+                          fontSize: 14,
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.m),
+                      const SizedBox(height: AppSpacing.s),
                       VmpGlassCard(
                         backgroundColor: AppColors.surfaceElevated,
                         borderColor: AppColors.brandPinkBorder.withValues(
                           alpha: 0.55,
                         ),
                         borderRadius: AppRadii.m,
-                        padding: const EdgeInsets.all(AppSpacing.m),
+                        padding: const EdgeInsets.all(AppSpacing.s),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -252,18 +238,19 @@ class _ProfileDetailContent extends StatelessWidget {
                                 letterSpacing: 0.6,
                               ),
                             ),
-                            const SizedBox(height: AppSpacing.xs),
+                            const SizedBox(height: AppSpacing.xxs),
                             Text(
                               profile.promptAnswer,
-                              style: AppTypography.body.copyWith(
+                              style: AppTypography.bodySmall.copyWith(
                                 color: AppColors.textPrimary,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.m),
+                      const SizedBox(height: AppSpacing.s),
                       Text('Interests', style: AppTypography.titleM),
                       const SizedBox(height: AppSpacing.xs),
                       Wrap(
@@ -271,39 +258,14 @@ class _ProfileDetailContent extends StatelessWidget {
                         runSpacing: AppSpacing.xs,
                         children: [
                           for (final id in profile.interests)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.s,
-                                vertical: AppSpacing.xxs + 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: sharedSet.contains(id)
-                                    ? AppColors.brandPinkSoft
-                                    : AppColors.surfaceGlass,
-                                borderRadius: BorderRadius.circular(
-                                  AppRadii.pill,
-                                ),
-                                border: Border.all(
-                                  color: sharedSet.contains(id)
-                                      ? AppColors.brandPinkBorder
-                                      : AppColors.borderSubtle,
-                                ),
-                              ),
-                              child: Text(
-                                InterestCatalog.labelFor(id),
-                                style: AppTypography.caption.copyWith(
-                                  color: sharedSet.contains(id)
-                                      ? AppColors.textPrimary
-                                      : AppColors.textSecondary,
-                                  fontWeight: sharedSet.contains(id)
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                ),
-                              ),
+                            VmpInterestPill(
+                              label: InterestCatalog.labelFor(id),
+                              isShared: sharedSet.contains(id),
+                              useSurfaceBackground: true,
                             ),
                         ],
                       ),
-                      const SizedBox(height: AppSpacing.l),
+                      const SizedBox(height: AppSpacing.m),
                       Row(
                         children: [
                           const Icon(
@@ -355,7 +317,7 @@ class _ProfileDetailContent extends StatelessWidget {
                         ),
                         const SizedBox(height: AppSpacing.xs),
                       ],
-                      const SizedBox(height: AppSpacing.m),
+                      const SizedBox(height: AppSpacing.s),
                     ],
                   ),
                 ),
@@ -469,46 +431,6 @@ class _FallbackBanner extends StatelessWidget {
           initials,
           style: AppTypography.display.copyWith(fontSize: 44),
         ),
-      ),
-    );
-  }
-}
-
-class _MiniStatusBadge extends StatelessWidget {
-  const _MiniStatusBadge({required this.label, required this.dotColor});
-
-  final String label;
-  final Color dotColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.s - 2,
-        vertical: AppSpacing.xxs + 2,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.background.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-        border: Border.all(color: AppColors.borderSubtle),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: AppSizes.dotS,
-            height: AppSizes.dotS,
-            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: AppSpacing.xs - 2),
-          Text(
-            label,
-            style: AppTypography.caption.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
       ),
     );
   }

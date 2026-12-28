@@ -17,7 +17,7 @@ class InterestItem {
   final String icebreakerTemplate;
 }
 
-/// Curated 10-item interest catalog tailored for local Bangladesh users.
+/// Curated 12-item interest catalog tailored for local Bangladesh users.
 abstract final class InterestCatalog {
   static const List<InterestItem> items = [
     InterestItem(
@@ -89,6 +89,20 @@ abstract final class InterestCatalog {
       icon: Icons.restaurant_rounded,
       icebreakerTemplate:
           'Foodie alert! Best underrated place to eat around {area}?',
+    ),
+    InterestItem(
+      id: 'reading',
+      label: 'Reading',
+      icon: Icons.menu_book_rounded,
+      icebreakerTemplate:
+          'Always looking for my next read — any book you couldn\'t put down recently?',
+    ),
+    InterestItem(
+      id: 'adda',
+      label: 'Tea & Adda',
+      icon: Icons.local_cafe_rounded,
+      icebreakerTemplate:
+          'Evening tong cha and good adda around {area} — yes or definitely yes?',
     ),
   ];
 

@@ -24,63 +24,70 @@ class VmpGradientButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isEnabled = onPressed != null;
+    final Color foregroundColor = isEnabled
+        ? AppColors.textPrimary
+        : AppColors.textSecondary;
 
-    final Widget buttonBody = AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
-      height: height,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.l),
-      decoration: BoxDecoration(
-        gradient: isEnabled ? AppColors.brandGradient : null,
-        color: isEnabled ? null : AppColors.surfaceElevated,
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-        border: isEnabled
-            ? null
-            : Border.all(color: AppColors.borderSubtle),
-        boxShadow: isEnabled
-            ? const [
-                BoxShadow(
-                  color: Color(0x4DFF3B6B),
-                  blurRadius: 18,
-                  offset: Offset(0, 8),
-                ),
-              ]
-            : null,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(AppRadii.pill),
-          child: Center(
-            child: Row(
-              mainAxisSize: isExpanded ? MainAxisSize.max : MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.label.copyWith(
-                      color: isEnabled
-                          ? AppColors.textPrimary
-                          : AppColors.textMuted,
-                      fontWeight: FontWeight.w700,
+    final Widget buttonBody = Semantics(
+      button: true,
+      enabled: isEnabled,
+      label: label,
+      child: ExcludeSemantics(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          height: height,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.l),
+          decoration: BoxDecoration(
+            gradient: isEnabled ? AppColors.brandGradient : null,
+            color: isEnabled ? null : AppColors.surfaceElevated,
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+            border: isEnabled
+                ? null
+                : Border.all(color: AppColors.borderStrong),
+            boxShadow: isEnabled
+                ? const [
+                    BoxShadow(
+                      color: Color(0x4DFF3B6B),
+                      blurRadius: 18,
+                      offset: Offset(0, 8),
                     ),
-                  ),
+                  ]
+                : null,
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onPressed,
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+              child: Center(
+                child: Row(
+                  mainAxisSize:
+                      isExpanded ? MainAxisSize.max : MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.label.copyWith(
+                          color: foregroundColor,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (trailingIcon != null) ...[
+                      const SizedBox(width: AppSpacing.xs),
+                      Icon(
+                        trailingIcon,
+                        size: AppSizes.iconM,
+                        color: foregroundColor,
+                      ),
+                    ],
+                  ],
                 ),
-                if (trailingIcon != null) ...[
-                  const SizedBox(width: AppSpacing.xs),
-                  Icon(
-                    trailingIcon,
-                    size: AppSizes.iconM,
-                    color: isEnabled
-                        ? AppColors.textPrimary
-                        : AppColors.textMuted,
-                  ),
-                ],
-              ],
+              ),
             ),
           ),
         ),

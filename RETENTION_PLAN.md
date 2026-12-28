@@ -82,4 +82,4 @@ This repository contains a **4-screen clickable Flutter Android demo** showcasin
 - **State Management:** Feature-First `provider` (`OnboardingProvider`, `MeetProvider`, `ChatProvider`).
 - **Global Design Tokens:** `AppColors`, `AppSpacing`, `AppRadii`, `AppSizes`, `AppTypography`, `AppTheme` matching VMP's dark + pink-to-coral gradient (`#FF3B6B → #FF5722`).
 - **Notifications & Permissions:** `flutter_local_notifications` + `permission_handler` triggering the real Android 13+ `POST_NOTIFICATIONS` dialog **Just-in-Time** after sending a first icebreaker, firing a real Android shade notification (5s auto + on-demand AppBar bell icon) that deep-links straight back into the chat thread.
-- **Persistence & Polish:** `shared_preferences`, `google_fonts` (Plus Jakarta Sans), `flutter_animate`, and **6 offline-bundled local portrait assets** (`assets/images/`).
+- **Persistence & Polish:** `shared_preferences`, `google_fonts` (Plus Jakarta Sans), `flutter_animate`, and **5 offline-bundled local portrait assets** (covering all 5 active profiles, plus a stylized monogram fallback) (`assets/images/`).
