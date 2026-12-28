@@ -1,0 +1,63 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vmp_retention_demo/core/services/preferences_service.dart';
+import 'package:vmp_retention_demo/features/chat/models/chat_thread.dart';
+import 'package:vmp_retention_demo/features/chat/providers/chat_provider.dart';
+import 'package:vmp_retention_demo/features/meet/providers/meet_provider.dart';
+
+void main() {
+  group('ChatProvider unified threads & JIT notification flow', () {
+    test('seeds VMP Support thread using unified model', () {
+      final chat = ChatProvider();
+      final support = chat.threadById(ChatProvider.supportThreadId);
+
+      expect(support, isNotNull);
+      expect(support!.type, ThreadType.support);
+      expect(support.isVerified, isTrue);
+      expect(support.messages, isNotEmpty);
+      expect(chat.shouldShowJitPrompt, isFalse);
+
+      chat.dispose();
+    });
+
+    test('sending first match message enables Just-in-Time alert prompt', () async {
+      final chat = ChatProvider();
+      final meet = MeetProvider();
+      final nadia = meet.findById('nadia')!;
+
+      final threadId = chat.openOrCreateThreadForProfile(
+        nadia,
+        {'coffee', 'travel'},
+      );
+      expect(chat.shouldShowJitPrompt, isFalse);
+
+      await chat.sendMessage(threadId: threadId, text: 'Best coffee in Uttara?');
+      expect(chat.hasSentFirstMatchMessage, isTrue);
+      expect(chat.shouldShowJitPrompt, isTrue);
+      expect(chat.isTyping(threadId), isTrue);
+
+      await chat.dismissJustInTimeAlerts();
+      expect(chat.promptState, NotificationPromptState.dismissed);
+      expect(chat.shouldShowJitPrompt, isFalse);
+
+      chat.dispose();
+    });
+
+    test('reset cancels timers and restores clean initial state', () async {
+      final chat = ChatProvider();
+      final meet = MeetProvider();
+      final farhan = meet.findById('farhan')!;
+
+      final threadId = chat.openOrCreateThreadForProfile(farhan, {'tech'});
+      await chat.sendMessage(threadId: threadId, text: 'Flutter fan too!');
+      expect(chat.allThreads.length, 2);
+
+      await chat.reset();
+      expect(chat.allThreads.length, 1);
+      expect(chat.threadById(ChatProvider.supportThreadId), isNotNull);
+      expect(chat.hasSentFirstMatchMessage, isFalse);
+      expect(chat.promptState, NotificationPromptState.notAsked);
+
+      chat.dispose();
+    });
+  });
+}
